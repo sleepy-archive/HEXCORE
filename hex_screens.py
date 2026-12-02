@@ -285,7 +285,14 @@ class CustomFilePicker:
         Graphics.draw_chamfered_rect(surf, self.rect, p['accent'], 2)
         
         t = Assets.FONTS["CORE"].render(self.prompt_text, True, p['accent'])
-        surf.blit(t, (self.rect.x + 120, self.rect.y + 20)) 
+        surf.blit(t, (self.rect.x + 120, self.rect.y + 12)) 
+        
+        # Display current path
+        disp_path = self.path
+        if len(disp_path) > 52:
+            disp_path = "..." + disp_path[-49:]
+        path_txt = Assets.FONTS["TINY"].render(disp_path, True, (150, 160, 175))
+        surf.blit(path_txt, (self.rect.x + 120, self.rect.y + 38))
         
         is_locked = self.root_lock and os.path.abspath(self.path) == os.path.abspath(self.root_lock)
         btn_col = (50, 20, 20) if is_locked else p['dim']
@@ -331,6 +338,10 @@ class CustomFilePicker:
             surf.blit(Assets.FONTS["SUB"].render(display_name, True, p['accent'] if sel else p['text']), (lr.x + 80, fy + 8))
             
         surf.set_clip(None)
+
+        if not self.files:
+            empty_txt = Assets.FONTS["SUB"].render("<EMPTY DIRECTORY>", True, (120, 120, 130))
+            surf.blit(empty_txt, empty_txt.get_rect(center=lr.center))
 
         Graphics.draw_chamfered_rect(surf, self.btn_cancel, (50, 20, 20), 0)
         Graphics.draw_chamfered_rect(surf, self.btn_cancel, (200, 50, 50), 1)

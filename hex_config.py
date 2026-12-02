@@ -52,16 +52,23 @@ class Config:
         
         # Priority list for initial directory
         candidates = [
+            Config.BASE_DIR,
             os.path.join(home, "Desktop"),
             os.path.join(home, "OneDrive", "Desktop"), # Handle OneDrive redirection on Windows
             os.path.join(home, "Documents"),
+            os.path.join(home, "Downloads"),
             home
         ]
         
         for path in candidates:
-            # Check if path exists and is readable
+            # Check if path exists, is readable, and has at least one visible item
             if os.path.exists(path) and os.access(path, os.R_OK):
-                return path
+                try:
+                    with os.scandir(path) as entries:
+                        if any(not e.name.startswith('.') for e in entries):
+                            return path
+                except OSError:
+                    continue
                 
         return Config.BASE_DIR
 
