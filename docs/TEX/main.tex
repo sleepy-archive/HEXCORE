@@ -1,0 +1,872 @@
+\documentclass[12pt, a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm, headheight=26pt, headsep=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[section]{placeins}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[skip=6pt plus 2pt]{parskip}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+\ifdefined\pdfvariable
+  \pdfvariable imageresolution=600
+\else
+  \ifdefined\pdfimageresolution
+    \pdfimageresolution=600
+  \fi
+\fi
+
+\definecolor{DarkBlue}{RGB}{0, 51, 102}
+\definecolor{CodeBg}{RGB}{248, 250, 252}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{DarkBlue}}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{DarkBlue}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{DarkBlue}}{\thesubsubsection}{1em}{}
+\titlespacing*{\section}{0pt}{18pt plus 4pt minus 2pt}{8pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{14pt plus 3pt minus 2pt}{6pt plus 2pt}
+\titlespacing*{\subsubsection}{0pt}{10pt plus 2pt minus 1pt}{4pt plus 1pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textbf{\textcolor{DarkBlue}{HEXCORE // Secure Terminal}}}
+\rhead{\textcolor{DarkBlue}{SDD / SAD}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{DarkBlue}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\lstset{
+    backgroundcolor=\color{CodeBg},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    commentstyle=\color{gray}\itshape,
+    keywordstyle=\color{DarkBlue}\bfseries,
+    stringstyle=\color{teal},
+    frame=single,
+    rulecolor=\color{DarkBlue},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    xleftmargin=2.2em,
+    framexleftmargin=2em,
+    aboveskip=1em,
+    belowskip=0.5em,
+    showstringspaces=false,
+    tabsize=4
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=DarkBlue,
+    filecolor=DarkBlue,
+    urlcolor=DarkBlue,
+    bookmarksnumbered=true,
+    pdftitle={HEXCORE // Secure Terminal - Software Design & Architecture Document (SDD / SAD)},
+}
+
+\captionsetup{font=small, labelfont={bf,color=DarkBlue}, labelsep=period, skip=8pt}
+
+\DeclareRobustCommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+
+\graphicspath{{./figures/}}
+\newsavebox{\diagprobe}
+\newlength{\diagmaxw}
+\newlength{\diagmaxh}
+\setlength{\fboxsep}{2pt}
+\setlength{\fboxrule}{0.4pt}
+\newcount\diagratioA
+\newcount\diagratioB
+\newif\ifdiagpair
+
+\newcommand{\diagmeasure}[2]{%
+  \sbox\diagprobe{\includegraphics[scale=0.05]{#1}}%
+  \ifdim\wd\diagprobe>0pt
+    #2=\dimexpr\ht\diagprobe*100/\wd\diagprobe\relax
+  \else
+    #2=0
+  \fi}
+
+\newcommand{\diagramfig}[4][0.78]{%
+  \begin{figure}[!htbp]
+    \centering
+    \setlength{\diagmaxw}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+    \setlength{\diagmaxh}{#1\textheight}%
+    \fbox{\includegraphics[width=\diagmaxw,height=\diagmaxh,keepaspectratio]{#2}}%
+    \caption{#3}\label{#4}%
+  \end{figure}}
+
+\newcommand{\diagrampair}[6]{%
+  \diagmeasure{#1}{\diagratioA}%
+  \diagmeasure{#4}{\diagratioB}%
+  \diagpairfalse
+  \ifnum\diagratioA>199 \ifnum\diagratioB>199 \diagpairtrue\fi\fi
+  \ifdiagpair
+    \begin{figure}[!htbp]
+      \centering
+      \setlength{\diagmaxw}{\dimexpr0.485\linewidth-2\fboxsep-2\fboxrule\relax}%
+      \setlength{\diagmaxh}{0.74\textheight}%
+      \begin{minipage}[t]{0.485\linewidth}\centering
+        \fbox{\includegraphics[width=\diagmaxw,height=\diagmaxh,keepaspectratio]{#1}}%
+        \captionof{figure}{#2}\label{#3}%
+      \end{minipage}\hfill
+      \begin{minipage}[t]{0.485\linewidth}\centering
+        \fbox{\includegraphics[width=\diagmaxw,height=\diagmaxh,keepaspectratio]{#4}}%
+        \captionof{figure}{#5}\label{#6}%
+      \end{minipage}
+    \end{figure}%
+  \else
+    \diagramfig{#1}{#2}{#3}%
+    \diagramfig{#4}{#5}{#6}%
+  \fi}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{3.5cm}
+    {\Huge\bfseries\color{DarkBlue} HEXCORE // SECURE TERMINAL\par}
+    \vspace{0.8cm}
+    {\Large\bfseries Software Design \& Architecture Document (SDD / SAD)\par}
+    \vspace{0.4cm}
+    {\color{DarkBlue}\rule{0.75\textwidth}{1pt}\par}
+    \vspace{1.2cm}
+    {\normalsize Offline, Zero-Trust Desktop Cryptographic File Vault\par}
+    \vspace{0.3cm}
+    {\small Python 3.11+ \textbar{} Pygame-CE \textbar{} PyCA \texttt{cryptography}\par}
+    \vfill
+    {\small\url{https://github.com/sleepy-archive/HEXCORE}\par}
+    \vspace{0.5cm}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+\subsection{Problem Statement}
+Conventional desktop encryption utilities exhibit three primary limitations that degrade both security workflow management and user experience:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Uninspiring Utility Design:} Traditional file security and encryption tools prioritize raw command-line or static form interfaces over visual ergonomics, offering minimal real-time visual telemetry during active operations.
+    \item \textbf{UI Thread Blocking on Large Payloads:} Cryptographic operations and SHA-256 hashing on large files (e.g., 1\,GB+) are computationally and I/O intensive. In single-threaded desktop applications, executing these routines on the main event loop causes the window to freeze and become unresponsive.
+    \item \textbf{Fragmented Ciphertext Storage:} Standard encryption utilities often leave encrypted artifacts scattered alongside plaintext files across the host filesystem rather than isolating protected files inside a dedicated, integrity-monitored vault directory.
+\end{itemize}
+
+\subsection{Design Motivation \& Objectives}
+This architecture bridges the gap between industrial-grade authenticated cryptography and responsive, human-centered interface design. Standard cryptographic utilities often force non-expert users into error-prone command-line workflows or freeze mid-operation on large media and archive payloads. \textbf{HEXCORE // Secure Terminal} applies core software engineering principles---producer-consumer multithreading, modular separation of concerns, custom binary protocol design, and memory-hard key derivation---to deliver an offline, zero-trust desktop vault that remains responsive at 60\,FPS under heavy disk I/O.
+
+\subsection{System Overview}
+\textbf{HEXCORE // SECURE TERMINAL} is a hardware-accelerated desktop cryptographic file vault application built with Python and Pygame-CE. It decouples a 60\,FPS sci-fi terminal Heads-Up Display (HUD) from an asynchronous, multithreaded cryptographic backend. Operators authenticate via a 4-digit security PIN, browse local directories through a custom modal file picker, encrypt individual files into a custom 114-byte header \texttt{.hxc} binary container using authenticated envelope encryption (\texttt{AES-256-CTR} or \texttt{ChaCha20} wrapped with \texttt{AES-GCM} and \texttt{Argon2id}), and execute batch integrity verification and restoration from a centralized vault directory (\texttt{HEX\_VAULT}).
+
+\subsection{System Scope}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Included in Current Architecture:}
+    \begin{itemize}[leftmargin=*]
+        \item 4-digit PIN terminal authentication loaded via \texttt{HEX\_ADMIN\_PIN} (with session locking).
+        \item Asynchronous file encryption supporting \texttt{AES-256-CTR} and \texttt{ChaCha20} stream ciphers.
+        \item Custom 114-byte little-endian binary container format (\texttt{.hxc}) with \texttt{Argon2id} KEK derivation and \texttt{AES-GCM} DEK wrapping bound to a \texttt{SHA-256} ciphertext checksum via Associated Authenticated Data (AAD).
+        \item Centralized vault management (\texttt{HEX\_VAULT} ingestion with plaintext source deletion) and batch decryption/restoration (\texttt{HEX\_EXPORTS}) with keyless batch integrity scanning.
+        \item Custom modal file picker with viewport culling, root-locking, and full mouse\slash keyboard parity, alongside three switchable HUD themes (\texttt{CYAN}, \texttt{ORANGE}, \texttt{GREEN}).
+    \end{itemize}
+    \item \textbf{Out of Scope / Current Limitations:}
+    \begin{itemize}[leftmargin=*]
+        \item Cloud synchronization, multi-user network accounts, and asymmetric \texttt{RSA-4096} public-key encryption (currently retained as a UI placeholder).
+        \item Arbitrary window resizing (viewport is fixed at \texttt{1280x720} pixels with \texttt{vsync=1}).
+        \item Dynamic in-app PIN modification (\texttt{CHANGE PASSWORD} currently serves as an architectural placeholder) and full alphanumeric passphrase input (the initial release enforces a 4-digit numeric PIN for rapid HUD testing).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Target Users \& Stakeholders}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Primary End Users / System Operators:} Individuals, researchers, and security-conscious professionals who need to protect sensitive local files (documents, source code, media, archives) on Windows, Linux, or macOS workstations without uploading data to third-party cloud services. Their workflows include authenticating into the terminal via PIN, selecting files for encryption, verifying vault integrity, and batch-restoring decrypted files.
+    \item \textbf{System Administrators / Environment Maintainers:} Technical users or workstation owners responsible for configuring host-level environment variables (such as \texttt{HEX\_ADMIN\_PIN}), managing OS directory permissions, and maintaining local backups of the \texttt{HEX\_VAULT} directory.
+    \item \textbf{Open-Source Contributors \& Security Reviewers:} Developers and auditors inspecting the repository's cryptographic container specification, asynchronous UI concurrency model, test coverage, and modular codebase.
+\end{itemize}
+
+\section{System \& Architectural Requirements}
+
+\subsection{Functional Requirements (FRs)}
+
+\subsubsection{High-Level User Capabilities Summary}
+Table~\ref{tab:user_reqs} outlines the high-level user capabilities defining the core workflows available to the operator.
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{3.4cm}|Y|}
+\hline
+\textbf{ID} & \textbf{Requirement Area} & \textbf{User Requirement Description} \\
+\hline
+\textbf{UR-01} & \textbf{Authentication} & The user shall be able to unlock the terminal using a 4-digit numeric PIN and manually lock the session at any time. \\
+\hline
+\textbf{UR-02} & \textbf{File Selection} & The user shall be able to browse accessible directories on the host filesystem and select files for encryption using either the mouse or keyboard. \\
+\hline
+\textbf{UR-03} & \textbf{File Encryption} & The user shall be able to encrypt a selected file using either the \texttt{AES-256} or \texttt{CHACHA20} cipher and have it automatically moved into the secure vault. \\
+\hline
+\textbf{UR-04} & \textbf{Batch Verification} & The user shall be able to run a batch integrity scan across all encrypted files in the vault to detect data corruption or tampering without decrypting them. \\
+\hline
+\textbf{UR-05} & \textbf{Batch Restoration} & The user shall be able to batch-decrypt all valid files inside the vault and export the recovered plaintext files to an export directory. \\
+\hline
+\textbf{UR-06} & \textbf{Customization \& Logs} & The user shall be able to cycle between visual color themes (\texttt{CYAN}, \texttt{ORANGE}, \texttt{GREEN}), monitor real-time operation logs, and exit the application cleanly. \\
+\hline
+\end{tabularx}
+\caption{User Requirements Summary}
+\label{tab:user_reqs}
+\end{table}
+
+\subsubsection{Authentication \& Session Management}
+\textit{Implemented by:} \texttt{LoginScreen} and \texttt{App}.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{FR-01 (FR-AUTH-01):} On startup, the system shall initialize in the \texttt{LOGIN} state and load the access password from the \texttt{HEX\_ADMIN\_PIN} environment variable, defaulting to \texttt{"1234"} if unset.
+    \item \textbf{FR-02 (FR-AUTH-02):} The login interface shall accept only numeric digit inputs (\texttt{event.\allowbreak unicode.\allowbreak isdigit()}) up to 4 characters, masking entered digits with asterisks (\texttt{*}) and supporting deletion via \texttt{BACKSPACE}.
+    \item \textbf{FR-03 (FR-AUTH-03):} Upon entry of the 4th digit, the system shall automatically validate the input against \texttt{Config.ACCESS\_PASSWORD}. If valid, the system shall transition to the \texttt{MAIN} state; if invalid, the system shall clear the input buffer and trigger a 20-frame horizontal shake animation in red.
+    \item \textbf{FR-04 (FR-AUTH-04):} Selecting \texttt{LOCK SYSTEM} from the \texttt{SYSTEM} tab shall clear the login input buffer, log \texttt{"SYSTEM LOCKED"}, and return the application state to \texttt{LOGIN}.
+\end{itemize}
+
+\subsubsection{Custom Binary Format \& Cryptographic Engine}
+\textit{Implemented by:} \texttt{HexHeader} and \texttt{EncryptionManager}.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{FR-05 (FR-CRYPTO-01 -- Binary Header Structure):} The system shall encapsulate encrypted files with a \texttt{.hxc} extension and a 114-byte little-endian binary header (\texttt{<4sBB16s12s48s32s}) structured according to Table~\ref{tab:header}.
+    \item \textbf{FR-06 (FR-CRYPTO-02 -- Key Derivation):} The system shall derive a 32-byte (256-bit) Key Encryption Key (KEK) from the user's password and the 16-byte header salt using \texttt{Argon2id} configured with 1 iteration, 4 lanes, and 65,536\,KB (64\,MB) of memory.
+    \item \textbf{FR-07 (FR-CRYPTO-03 -- Stream Body Encryption):} For each file, the system shall generate a fresh 256-bit Data Encryption Key (DEK) and a 16-byte \texttt{body\_iv}, reserve the first 114 bytes of the output file for the header, write the \texttt{body\_iv}, and encrypt the plaintext in 64\,KB (\texttt{65536} byte) chunks using either \texttt{AES-256-CTR} or \texttt{ChaCha20}.
+    \item \textbf{FR-08 (FR-CRYPTO-04 -- Authenticated Key Wrapping):} During encryption, the system shall compute a running \texttt{SHA-256} hash over the \texttt{body\_iv} and all ciphertext chunks. The system shall then encrypt the DEK using \texttt{AES-GCM} with the derived KEK, passing the \texttt{SHA-256} body checksum as Associated Authenticated Data (\texttt{associated\_data=checksum}) to cryptographically bind the header and key to the ciphertext body.
+    \item \textbf{FR-09 (FR-CRYPTO-05 -- Decryption \& Tamper Cleanup):} During decryption, the system shall unpack the 114-byte header, derive the KEK, and unwrap the DEK via \texttt{AES-GCM} using the stored checksum as AAD. After streaming the decrypted chunks to disk, the system shall verify the recalculated \texttt{SHA-256} ciphertext hash against the stored checksum, immediately deleting the output file if verification fails or an exception occurs.
+    \item \textbf{FR-10 (FR-CRYPTO-06 -- Keyless Integrity Verification):} The \texttt{verify\_integrity} routine shall validate the \texttt{HEXC} magic bytes, stream the ciphertext body in 64\,KB chunks to compute its \texttt{SHA-256} digest, and compare it against the header's \texttt{stored\_checksum} without requiring password derivation or decryption.
+\end{itemize}
+
+\subsubsection{Vault \& File System Management}
+\textit{Implemented by:} \texttt{VaultManager} and \texttt{CustomFilePicker}.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{FR-11 (FR-VAULT-01 -- Directory Initialization):} On startup, the system shall ensure the \texttt{HEX\_VAULT} directory exists and determine a valid initial browsing path by scanning standard user directories (\texttt{BASE\_DIR}, \texttt{Desktop}, \texttt{OneDrive/Desktop}, \texttt{Documents}, \texttt{Downloads}, \texttt{\textasciitilde}) for readable, non-empty folders.
+    \item \textbf{FR-12 (FR-VAULT-02 -- Guardrails Against Double Encryption):} The system shall reject attempts to encrypt files that already contain the \texttt{b'HEXC'} magic signature or reside inside the \texttt{HEX\_VAULT} directory path.
+    \item \textbf{FR-13 (FR-VAULT-03 -- Vault Ingestion \& Plaintext Deletion):} Upon successful encryption, the system shall move the resulting \texttt{.hxc} file into \texttt{HEX\_VAULT} (overwriting identically named vault files) and delete the original plaintext file from the source directory via \texttt{os.remove()}.
+    \item \textbf{FR-14 (FR-VAULT-04 -- Batch Vault Restoration):} When executing \texttt{RESTORE}, the system shall iterate over all \texttt{*.hxc} files in \texttt{HEX\_VAULT}, decrypt them, move the plaintext files into \texttt{HEX\_EXPORTS}, resolve filename collisions by appending an incremental suffix (\texttt{\_1}, \texttt{\_2}, etc.), and delete the source \texttt{.hxc} files upon success.
+    \item \textbf{FR-15 (FR-VAULT-05 -- Modal File Picker Navigation):} The \texttt{Custom\allowbreak File\allowbreak Picker} shall list non-hidden directories and files sorted alphabetically using \texttt{os.scandir}, supporting mouse wheel scrolling, double-click selection, and keyboard navigation (\texttt{UP}/\texttt{DOWN} with auto-repeat after 400\,ms, \texttt{LEFT}/\texttt{BACKSPACE} for parent directory, \texttt{RIGHT}/\texttt{RETURN} to open/select, and \texttt{ESCAPE} to cancel).
+    \item \textbf{FR-16 (FR-VAULT-06 -- Root Locking \& Batch Mode):} When opened for \texttt{RESTORE} or \texttt{VERIFY}, the file picker shall engage \texttt{lock\_to\_root=True} and \texttt{batch\_mode=True}, preventing navigation above \texttt{HEX\_VAULT} and allowing batch execution across the entire directory.
+\end{itemize}
+
+\subsubsection{User Interface, HUD \& Task Orchestration}
+\textit{Implemented by:} \texttt{LayoutManager} and the HUD widgets.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{FR-17 (FR-UI-01 -- Navigation Modes):} The main interface shall provide three top-level navigation tabs (\texttt{ENCRYPT}, \texttt{DECRYPT}, \texttt{SYSTEM}) that dynamically update the bottom action dock buttons and central status rings (\texttt{CentralCore}) when switched via mouse click or keyboard arrow keys.
+    \item \textbf{FR-18 (FR-UI-02 -- Background Thread Dispatch):} Long-running operations (\texttt{AES-256}, \texttt{CHACHA20}, \texttt{RESTORE}, \texttt{VERIFY}) shall be spawned on daemon \texttt{threading.\allowbreak Thread} workers. The worker thread shall push status tuples (\texttt{LOG}, \texttt{IMPORTANT}, \texttt{PROGRESS}, \texttt{FINISH}) to a thread-safe \texttt{queue.Queue} consumed on the main UI thread.
+    \item \textbf{FR-19 (FR-UI-03 -- Modal Loading Overlay):} While a background task is active (\texttt{self.loading = True}), the system shall block standard user input and render a chamfered modal overlay displaying an interpolated progress bar (\texttt{vis\_load\_prog}) and completion percentage.
+    \item \textbf{FR-20 (FR-UI-04 -- Event Logging Widget):} The \texttt{HexCoreLog} widget shall display a high-priority status banner alongside a scrollable, timestamped (\texttt{\%H:\%M:\%S}) history log that wraps standard text and splits file paths into 35-character chunks, automatically pruning entries beyond 500 lines.
+\end{itemize}
+
+\subsection{Non-Functional Requirements (NFRs)}
+
+\subsubsection{Performance \& Rendering Efficiency}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{NFR-01 (NFR-PERF-01 -- Frame Rate \& Non-Blocking UI):} The application shall maintain a target frame rate of 60\,FPS (\texttt{Config.FPS = 60}) with \texttt{vsync} enabled, keeping animations responsive during heavy file I/O by isolating cryptographic tasks on background daemon threads.
+    \item \textbf{NFR-02 (NFR-PERF-02 -- Memory-Bounded File Streaming):} File encryption, decryption, and integrity hashing shall read and process data in fixed 64\,KB (\texttt{65536} byte) chunks so RAM consumption remains $\mathcal{O}(1)$ regardless of target file size.
+    \item \textbf{NFR-03 (NFR-PERF-03 -- Surface Caching):} Static and semi-static graphical assets---including the 30\,px background dot grid, top navigation bar, modal overlays, log glass background, and button text surfaces---shall be cached in memory and regenerated only when the active color palette changes.
+    \item \textbf{NFR-04 (NFR-PERF-04 -- Viewport Culling):} Scrollable UI components (\texttt{CustomFilePicker} and \texttt{HexCoreLog}) shall compute visible index bounds and render only the items intersecting the active viewport clip rectangle.
+\end{itemize}
+
+\subsubsection{Security \& Reliability}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{NFR-05 (NFR-SEC-01 -- Memory-Hard Key Derivation):} Password-to-key derivation shall enforce a 64\,MB memory cost via \texttt{Argon2id} (4 lanes, 1 iteration) to demonstrate memory-hard cryptographic hardening against parallelized cracking. While the initial release restricts input to a 4-digit numeric PIN for rapid HUD authentication, the derivation pipeline natively accepts arbitrary-length passphrases.
+    \item \textbf{NFR-06 (NFR-SEC-02 -- Cryptographic Randomness):} All salts (16\,B), key-wrapping nonces (12\,B), stream cipher IVs (16\,B), and symmetric keys (32\,B) shall be generated per-file using the operating system's CSPRNG (\texttt{os.urandom} and \texttt{AESGCM.generate\_key}).
+    \item \textbf{NFR-07 (NFR-REL-01 -- Atomic Failure Recovery):} If an unhandled exception or checksum mismatch occurs during file encryption or decryption, the engine shall catch the error, automatically remove any partially written or corrupted output file from disk, and report the failure to the UI log without crashing the application.
+    \item \textbf{NFR-08 (NFR-REL-02 -- Permission Resilience):} Directory scanning routines (\texttt{Config.\allowbreak get\_initial\_path} and \texttt{CustomFilePicker.\allowbreak refresh}) shall verify read permissions (\texttt{os.access(..., os.R\_OK)}) and catch \texttt{OSError} exceptions to gracefully handle restricted system folders.
+\end{itemize}
+
+\subsubsection{Usability \& Cross-Platform Portability}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{NFR-09 (NFR-USAB-01 -- Dual Input Parity):} All core workflows (mode switching, action triggering, and file browsing) shall be fully operable via either mouse interaction or keyboard-only navigation.
+    \item \textbf{NFR-10 (NFR-PORT-01 -- Cross-Platform Font Fallback):} To maintain visual consistency across Windows, macOS, and Linux, the asset loader shall probe installed system fonts in priority order (\texttt{Consolas}, \texttt{Courier New}, \texttt{Liberation Mono}, \texttt{DejaVu Sans Mono}, \texttt{monospace}) and bind the first available match.
+\end{itemize}
+
+\section{System Architecture \& Design}
+
+\subsection{Modular Architecture Overview}
+HEXCORE is partitioned into seven specialized Python modules to enforce strict separation of concerns between presentation, state orchestration, file I/O, and cryptographic primitives (Table~\ref{tab:modules}). It executes on Python 3.11+ using \texttt{pygame-ce} (v2.5.6) for 2D hardware-accelerated graphics rendering and \texttt{cryptography} (v46.0.4) for authenticated cryptographic operations.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}p{3.7cm}|Y|}
+\hline
+\textbf{Module File} & \textbf{Primary Classes} & \textbf{Architectural Responsibility} \\
+\hline
+\texttt{hex\_config.py} & \texttt{Config}, \texttt{Assets} & Manages global constants (\texttt{1280x720}, \texttt{60\,FPS}), color palettes, vault initialization, initial path discovery, and cross-platform font loading. \\
+\hline
+\texttt{hex\_core.py} & \texttt{App}, \texttt{LayoutManager} & Controls the main event loop, login-to-session state transitions, daemon worker thread dispatch, and thread-safe \texttt{queue.Queue} UI consumption. \\
+\hline
+\texttt{hex\_engine.py} & \texttt{HexHeader}, \texttt{EncryptionManager} & Implements the 114-byte \texttt{.hxc} binary header packing/unpacking, \texttt{Argon2id} key derivation, \texttt{AES-GCM} key wrapping, chunked stream encryption, and SHA-256 verification. \\
+\hline
+\texttt{hex\_file\_mgmt.py} & \texttt{VaultManager} & Orchestrates moving encrypted files into \texttt{HEX\_VAULT}, deleting source plaintext files, and batch-exporting decrypted files to \texttt{HEX\_EXPORTS}. \\
+\hline
+\texttt{hex\_gfx.py} & \texttt{Graphics} & Provides static vector drawing utilities (chamfered rectangles, hex rings, text wrapping) and surface caching for the background dot grid. \\
+\hline
+\texttt{hex\_screens.py} & \texttt{CustomFilePicker}, \texttt{LoginScreen} & Implements the modal directory browser with view culling and root locking, plus the 4-digit PIN authentication screen. \\
+\hline
+\texttt{hex\_widgets.py} & \texttt{CentralCore}, \texttt{HexCoreLog}, \texttt{FloatyButton} & Renders interactive HUD components, animated status rings, bobbing dock buttons, and the scrollable 500-line event log. \\
+\hline
+\end{tabularx}
+\caption{HEXCORE Modular Architecture Overview}
+\label{tab:modules}
+\end{table}
+
+\subsection{System Architecture Diagram}
+HEXCORE follows a decoupled, three-tier producer-consumer architecture separating the 60\,FPS Pygame presentation loop from background cryptographic worker threads and local persistent storage (Figure~\ref{fig:arch}).
+
+\diagramfig{systemArchitectureDiagram.png}{HEXCORE Three-Tier Asynchronous System Architecture Diagram}{fig:arch}
+
+\FloatBarrier
+\subsection{Persistent Data Storage \& Binary Container Design}
+Because HEXCORE is a zero-cloud, standalone desktop cryptographic vault, it intentionally avoids external SQL/NoSQL database servers that could leak metadata or introduce external attack surfaces. Persistence is instead governed by a \textbf{three-directory filesystem schema} (Table~\ref{tab:storage}) and a \textbf{self-describing 114-byte binary container format (\texttt{.hxc})} (Table~\ref{tab:header}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{3.2cm}|c|Y|}
+\hline
+\textbf{Storage Entity} & \textbf{Path / Pattern} & \textbf{Access} & \textbf{Lifecycle \& Integrity Constraints} \\
+\hline
+\textbf{Source Filesystem} & User-selected path & R / D & Stores original plaintext files. Deleted (\texttt{os.remove}) immediately after verified vault ingestion. \\
+\hline
+\textbf{Secure Vault} & \texttt{./HEX\_VAULT/*.hxc} & R / W / D & Centralized repository of \texttt{.hxc} containers. Locked as root (\texttt{lock\_to\_root=True}) during batch operations. \\
+\hline
+\textbf{Export Directory} & \texttt{./HEX\_EXPORTS/*} & W / D & Target folder for decrypted plaintext. Resolves collisions via \texttt{\_1}, \texttt{\_2} suffixes and auto-purges on checksum mismatch. \\
+\hline
+\end{tabularx}
+\caption{HEXCORE Filesystem Storage Schema}
+\label{tab:storage}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{|l|c|c|Y|}
+\hline
+\textbf{Field} & \textbf{Size (Bytes)} & \textbf{Struct Token} & \textbf{Description} \\
+\hline
+\texttt{MAGIC} & 4 & \texttt{4s} & Fixed file signature \texttt{b'HEXC'}. \\
+\hline
+\texttt{VERSION} & 1 & \texttt{B} & Binary container format version (\texttt{1}). \\
+\hline
+\texttt{ALGO\_ID} & 1 & \texttt{B} & Cipher identifier (\texttt{0} = AES-256-CTR, \texttt{1} = ChaCha20). \\
+\hline
+\texttt{SALT} & 16 & \texttt{16s} & Cryptographically random salt (\texttt{os.urandom(16)}) for Argon2id. \\
+\hline
+\texttt{IV} & 12 & \texttt{12s} & 96-bit nonce (\texttt{os.urandom(12)}) for AES-GCM key wrapping. \\
+\hline
+\texttt{ENC\_DEK} & 48 & \texttt{48s} & Wrapped 32-byte DEK + 16-byte AES-GCM authentication tag. \\
+\hline
+\texttt{CHECKSUM} & 32 & \texttt{32s} & SHA-256 digest of \texttt{body\_iv} + ciphertext chunks (bound as AAD). \\
+\hline
+\end{tabularx}
+\caption{HexHeader 114-Byte Binary Specification (\texttt{.hxc})}
+\label{tab:header}
+\end{table}
+
+\subsection{UML Architecture Models}
+
+\subsubsection{Use Case Diagram}
+Figure~\ref{fig:usecase} presents the system use cases and actor interactions. The operator interacts directly with the actions inside the system boundary (authentication, locking, theme cycling, encryption, batch restore, batch verify, and log inspection), while supporting cryptographic and file-browsing behaviors are linked via dependency relationships.
+
+\diagramfig{"flowchart LR.png"}{Use Case Diagram of HEXCORE // Secure Terminal}{fig:usecase}
+
+\FloatBarrier
+\subsubsection{Use Case Descriptions}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|Y|}
+\hline
+\textbf{Use Case ID \& Name} & \textbf{UC-01: Authenticate Terminal Session} \\
+\hline
+\textbf{Primary Actor} & System Operator \\
+\hline
+\textbf{Preconditions} & Application has launched in the \texttt{LOGIN} state; \texttt{Config.ACCESS\_PASSWORD} is loaded from \texttt{HEX\_ADMIN\_PIN} (or defaults to \texttt{"1234"}). \\
+\hline
+\textbf{Main Success Flow} & 1. System displays the masked 4-digit PIN entry screen.\newline 2. Operator enters 4 numeric digits via keyboard.\newline 3. Upon the 4th digit, system validates input against \texttt{Config.ACCESS\_PASSWORD}.\newline 4. System transitions to \texttt{MAIN} state (\texttt{ENCRYPT} tab) and logs unlock. \\
+\hline
+\textbf{Exception Flow} & \textbf{3a. Invalid PIN:} System clears input buffer, triggers a 20-frame red horizontal shake animation, and remains in \texttt{LOGIN}. \\
+\hline
+\end{tabularx}
+\caption{Use Case Specification: UC-01 Authenticate Terminal Session}
+\label{tab:uc01}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|Y|}
+\hline
+\textbf{Use Case ID \& Name} & \textbf{UC-02: Encrypt File to Vault} \\
+\hline
+\textbf{Primary Actor} & System Operator \\
+\hline
+\textbf{Preconditions} & Operator is authenticated in \texttt{MAIN} state (\texttt{ENCRYPT} tab active). \\
+\hline
+\textbf{Main Success Flow} & 1. Operator clicks \texttt{AES-256} or \texttt{CHACHA20} on the action dock.\newline 2. System opens \texttt{CustomFilePicker} in single-file selection mode.\newline 3. Operator navigates directories and selects a target plaintext file.\newline 4. Daemon worker generates a 256-bit DEK and 16-byte \texttt{body\_iv}, derives KEK via \texttt{Argon2id}, streams 64\,KB encrypted chunks, wraps DEK via \texttt{AES-GCM} with \texttt{SHA-256} checksum as AAD, writes the 114-byte header, moves \texttt{.hxc} to \texttt{HEX\_VAULT}, and deletes the plaintext source. \\
+\hline
+\textbf{Exception Flow} & \textbf{3a. Already Encrypted / In Vault:} System rejects files starting with \texttt{b'HEXC'} or inside \texttt{HEX\_VAULT}.\newline \textbf{4a. I/O Failure:} Worker removes partial output file and logs error. \\
+\hline
+\end{tabularx}
+\caption{Use Case Specification: UC-02 Encrypt File to Vault}
+\label{tab:uc02}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|Y|}
+\hline
+\textbf{Use Case ID \& Name} & \textbf{UC-03: Batch Verify Vault Integrity} \\
+\hline
+\textbf{Primary Actor} & System Operator \\
+\hline
+\textbf{Preconditions} & Operator is in \texttt{DECRYPT} tab; \texttt{HEX\_VAULT} contains \texttt{.hxc} files. \\
+\hline
+\textbf{Main Success Flow} & 1. Operator triggers \texttt{VERIFY}, opening \texttt{CustomFilePicker} locked to \texttt{HEX\_VAULT} (\texttt{lock\_to\_root=True}, \texttt{batch\_mode=True}).\newline 2. Operator confirms \texttt{EXECUTE BATCH}.\newline 3. Worker iterates over all \texttt{.hxc} files, unpacks headers, streams ciphertext in 64\,KB chunks to recompute \texttt{SHA-256} without password derivation, and reports \texttt{INTEGRITY OK} or \texttt{CORRUPTED} for each container. \\
+\hline
+\textbf{Exception Flow} & \textbf{3a. Corrupted Header or Hash Mismatch:} File is flagged as \texttt{CORRUPTED / INVALID FILE} in \texttt{HexCoreLog} without modifying vault contents. \\
+\hline
+\end{tabularx}
+\caption{Use Case Specification: UC-03 Batch Verify Vault Integrity}
+\label{tab:uc03}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.2cm}|Y|}
+\hline
+\textbf{Use Case ID \& Name} & \textbf{UC-04: Batch Restore Vault to \texttt{HEX\_EXPORTS}} \\
+\hline
+\textbf{Primary Actor} & System Operator \\
+\hline
+\textbf{Preconditions} & Operator is in \texttt{DECRYPT} tab; \texttt{HEX\_VAULT} contains \texttt{.hxc} files. \\
+\hline
+\textbf{Main Success Flow} & 1. Operator triggers \texttt{RESTORE} and confirms \texttt{EXECUTE BATCH} in the vault-locked picker.\newline 2. For each \texttt{.hxc} file, worker derives KEK via \texttt{Argon2id}, unwraps DEK via \texttt{AES-GCM} using \texttt{stored\_checksum} as AAD, decrypts 64\,KB chunks, and verifies the recalculated \texttt{SHA-256} hash.\newline 3. System exports plaintext files to \texttt{HEX\_EXPORTS} (resolving name collisions with \texttt{\_1}, \texttt{\_2}) and deletes the source \texttt{.hxc} files from \texttt{HEX\_VAULT}. \\
+\hline
+\textbf{Exception Flow} & \textbf{2a. Tampered Container / Wrong PIN:} \texttt{InvalidTag} or checksum mismatch triggers immediate deletion (\texttt{os.remove}) of the corrupted output file. \\
+\hline
+\end{tabularx}
+\caption{Use Case Specification: UC-04 Batch Restore Vault}
+\label{tab:uc04}
+\end{table}
+
+\FloatBarrier
+\subsubsection{Class Diagram}
+Figure~\ref{fig:class} illustrates the static class architecture across all seven Python modules. \texttt{App} owns \texttt{LayoutManager}, \texttt{LoginScreen}, and floating background hexagons; \texttt{LayoutManager} orchestrates \texttt{EncryptionManager}, \texttt{VaultManager}, \texttt{CustomFilePicker}, and HUD widgets, while \texttt{Config}, \texttt{Assets}, and \texttt{Graphics} provide shared utilities.
+
+\diagramfig{classDiagram.png}{UML Class Diagram of the HEXCORE Modules}{fig:class}
+
+\FloatBarrier
+\subsubsection{Activity Diagrams}
+Figures~\ref{fig:act_encrypt} and~\ref{fig:act_restore} model the step-by-step control flows and decision branches for asynchronous file encryption and batch vault restoration.
+
+\diagrampair
+  {activityDiagram1.png}{Activity Diagram: Asynchronous File Encryption and Vault Ingestion}{fig:act_encrypt}
+  {activityDiagram2.png}{Activity Diagram: Batch Vault Restoration and Tamper Purge Workflow}{fig:act_restore}
+
+\FloatBarrier
+\subsubsection{State Machine Diagram}
+Figure~\ref{fig:state} depicts the complete application state machine, covering the \texttt{LOGIN} PIN validation and shake feedback states, the \texttt{MAIN} interactive modes (\texttt{ENCRYPT}, \texttt{DECRYPT}, \texttt{SYSTEM}), the modal \texttt{CustomFilePicker}, and background worker thread execution.
+
+\diagramfig{stateDiagram-v2.png}{Application State Machine Diagram}{fig:state}
+
+\FloatBarrier
+\subsubsection{Sequence Diagrams}
+Figures~\ref{fig:seq_encrypt} and~\ref{fig:seq_batch} detail the cross-thread message passing between \texttt{App}, \texttt{Layout\allowbreak Manager}, \texttt{Custom\allowbreak File\allowbreak Picker}, \texttt{ui\_queue}, the daemon worker thread, \texttt{Vault\allowbreak Manager}, and \texttt{Encryption\allowbreak Manager}.
+
+\diagramfig{sequenceDiagramAsyncEncrypt.png}{Sequence Diagram: Asynchronous File Encryption and Vault Storage}{fig:seq_encrypt}
+
+\diagramfig{sequenceDiagramBatch.png}{Sequence Diagram: Batch Vault Verification and Restoration}{fig:seq_batch}
+
+\FloatBarrier
+\section{User Interface (UI) \& Interaction Design}
+
+\subsection{UI Architecture Overview}
+\textbf{HEXCORE // Secure Terminal} presents a hardware-accelerated, fixed-resolution (\texttt{1280x720} pixels) Heads-Up Display (HUD) running at a target frame rate of 60\,FPS with vertical synchronization enabled (\texttt{vsync=1}). Designed to eliminate the austere presentation of traditional command-line security tools, the interface layers a 30\,px cached dot grid and 30 animated \texttt{FloatingHex} particles behind chamfered vector panels (\texttt{Graphics.\allowbreak draw\_chamfered\_rect}) and concentric rotating rings (\texttt{CentralCore}).
+
+To maximize operator ergonomics and visual clarity across varied lighting environments, the interface supports three switchable high-contrast color palettes defined in \texttt{Config.PALETTES} (\texttt{CYAN}, \texttt{ORANGE}, and \texttt{GREEN}), toggled at runtime via \texttt{App.\allowbreak toggle\_theme()}. Every workflow enforces full mouse and keyboard navigation parity: operators can switch tabs, select actions, and traverse directories using either pointer hover/click/scroll-wheel interactions or arrow keys, \texttt{RETURN}, \texttt{BACKSPACE}, and \texttt{ESCAPE}. During asynchronous background execution, \texttt{LayoutManager} activates a modal loading overlay (\texttt{self.loading = True}) that intercepts and discards UI input events while rendering an interpolated progress bar (\texttt{vis\_load\_prog}), preventing accidental state mutations or concurrent disk I/O conflicts. Simultaneously, the upper-right \texttt{HexCoreLog} console provides continuous operational telemetry by combining a high-priority status banner (\texttt{imp\_msg}) with a scrollable, timestamped (\texttt{\%H:\%M:\%S}) event log capped at 500 lines.
+
+\FloatBarrier
+\subsection{Implemented Interface Views}
+Figures~\ref{fig:ui_login}--\ref{fig:ui_picker} present the captured runtime interfaces of the implemented application.
+
+\diagramfig[0.50]{UILoginScreen.png}{Implemented 4-Digit PIN Authentication Screen (\texttt{LoginScreen})}{fig:ui_login}
+
+Figure~\ref{fig:ui_login} (\texttt{LoginScreen}) serves as the entry gate whenever the terminal launches or is manually locked. It renders the \texttt{SECURE ACCESS REQUIRED} prompt above a chamfered PIN field displaying four masked slots (\texttt{*}) and an animated blinking cursor (\texttt{\_}), validating digits against \texttt{Config.\allowbreak ACCESS\_PASSWORD} and triggering a 20-frame horizontal red shake animation on mismatch.
+
+\diagramfig[0.50]{UILoadingScreen.png}{Active Main HUD Displaying Modal Progress Overlay, Background \texttt{CentralCore} Rings, and Live \texttt{HexCoreLog}}{fig:ui_hud}
+
+Figure~\ref{fig:ui_hud} captures the authenticated Main HUD in the default \texttt{CYAN} palette during an active \texttt{AES-256} operation. The top navigation bar (\texttt{ENCRYPT}, \texttt{DECRYPT}, \texttt{SYSTEM}) and background \texttt{CentralCore} dual hex rings sit behind the modal progress overlay (\texttt{EXECUTING // AES-256} at 100\%), while the live \texttt{HexCoreLog} on the upper right records timestamped target acquisition, encryption, and vault ingestion events beneath the \texttt{ENCRYPTION SUCCESSFUL} banner. When \texttt{self.loading} is \texttt{False}, the modal overlay clears to reveal the interactive bottom \texttt{FloatyButton} action dock and active \texttt{CentralCore} telemetry readout.
+
+\diagramfig[0.50]{UICustomFIlePicker.png}{Implemented \texttt{CustomFilePicker} Modal Over the Active Main HUD}{fig:ui_picker}
+
+Figure~\ref{fig:ui_picker} illustrates the \texttt{CustomFilePicker} modal opened over the dimmed Main HUD (with the \texttt{ENCRYPT} tab's \texttt{AES-256}, \texttt{RSA-4096}, and \texttt{CHACHA20} \texttt{FloatyButton} controls visible beneath the overlay). Backed by \texttt{os.scandir} and viewport culling, it displays alphabetically sorted \texttt{[DIR]} and \texttt{[FILE]} entries, an \texttt{UP} parent-navigation button, a \texttt{CANCEL} control, and a context-sensitive confirmation button (\texttt{OPEN FOLDER} / \texttt{SELECT FILE}); when opened for \texttt{RESTORE} or \texttt{VERIFY}, it engages root locking (\texttt{LOCKED} button state) and switches to \texttt{EXECUTE BATCH} mode inside \texttt{HEX\_VAULT}.
+
+\FloatBarrier
+\subsection{Navigation Flow Diagram}
+Operator navigation transitions deterministically across the \texttt{LOGIN} gate, the three \texttt{MAIN} workspace tabs (\texttt{ENCRYPT}, \texttt{DECRYPT}, \texttt{SYSTEM}), the modal \texttt{CustomFilePicker} (in single-file selection mode for encryption or vault root-locked \texttt{batch\_mode} for restoration and verification), and the non-interactive modal loading overlay until background workers emit a \texttt{FINISH} event. Returning to \texttt{LOGIN} via \texttt{LOCK SYSTEM} clears the PIN buffer, while \texttt{EXIT} terminates the Pygame runtime cleanly. Figure~\ref{fig:nav_flow} maps all screen and modal transitions.
+
+\diagramfig{navigationFlow.png}{HEXCORE Screen and Modal Navigation Flow Diagram}{fig:nav_flow}
+
+\FloatBarrier
+\section{Detailed Component Implementation}
+
+\subsection{Technology Stack}
+HEXCORE is implemented in Python~3.11+ using a lightweight set of pinned third-party dependencies (\texttt{requirements.txt}) alongside Python standard library modules for concurrency, binary serialization, and filesystem operations. Table~\ref{tab:tech_stack} summarizes the complete technology stack.
+
+\begin{table}[!htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{2.6cm}|Y|}
+\hline
+\textbf{Technology / Library} & \textbf{Version} & \textbf{Role in HEXCORE} \\
+\hline
+\textbf{Python} & \texttt{3.11+} & Core runtime language providing static type annotations (\texttt{TypedDict}, \texttt{Optional}, \texttt{Union}) and OS CSPRNG bindings. \\
+\hline
+\textbf{Pygame Community Edition (\texttt{pygame-ce})} & \texttt{2.5.6} & Hardware-accelerated 2D rendering, \texttt{vsync=1} 60\,FPS main event loop, surface caching, font management, and input dispatch. \\
+\hline
+\textbf{PyCA \texttt{cryptography}} & \texttt{46.0.4} & Authenticated cryptographic primitives: \texttt{Argon2id} KDF, \texttt{AESGCM} key wrapping, and \texttt{AES-256-CTR} / \texttt{ChaCha20} stream ciphers. \\
+\hline
+\textbf{\texttt{packaging}} & \texttt{>=24.0} & Dependency version-parsing support library pinned in \texttt{requirements.txt}. \\
+\hline
+\textbf{Python Standard Library} & Built-in & \texttt{threading} \& \texttt{queue} (producer-consumer concurrency), \texttt{struct} (114-byte header packing), \texttt{hashlib} (SHA-256 streaming), \texttt{os}/\texttt{shutil}/\texttt{glob} (vault I/O). \\
+\hline
+\textbf{Git / GitHub} & Distributed VCS & Source control, issue tracking, and public release distribution. \\
+\hline
+\end{tabularx}
+\caption{HEXCORE Technology Stack and Pinned Dependencies}
+\label{tab:tech_stack}
+\end{table}
+
+\FloatBarrier
+\subsection{Repository \& Runtime Directory Structure}
+The repository follows a modular flat-package layout paired with dedicated asset and runtime storage directories. Listing~\ref{lst:folder_tree} shows the repository structure, including the gitignored \texttt{HEX\_VAULT/} and \texttt{HEX\_EXPORTS/} directories provisioned dynamically at runtime.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[numbers=none, caption={HEXCORE Repository and Runtime Directory Structure}, label={lst:folder_tree}]
+HEXCORE/
+|-- hex_config.py    # Constants, palettes, vault & fonts
+|-- hex_core.py      # App loop, LayoutManager, thread/queue
+|-- hex_engine.py    # HexHeader (114B) & EncryptionManager
+|-- hex_file_mgmt.py # VaultManager storage & batch export
+|-- hex_gfx.py       # Vector helpers, wrapping, grid cache
+|-- hex_screens.py   # LoginScreen PIN gate & file picker
+|-- hex_widgets.py   # CentralCore, HexCoreLog, FloatyButton
+|-- tests/           # Automated unittest & tamper suites
+|   `-- test_hexcore.py
+|-- assets/          # Media & demonstration UI screenshots
+|   |-- anime_oops.gif
+|   |-- demo_action.png
+|   |-- demo_login.png
+|   `-- demo_picker.png
+|-- HEX_VAULT/       # Runtime encrypted *.hxc (gitignored)
+|-- HEX_EXPORTS/     # Runtime exports (gitignored)
+|-- requirements.txt # Pinned deps (cryptography, pygame-ce)
+|-- README.md        # Overview & local execution guide
+|-- LICENSE          # MIT License
+`-- .gitignore       # Excludes HEX_VAULT/, HEX_EXPORTS/
+\end{lstlisting}
+\end{minipage}
+
+This seven-module separation guarantees that UI rendering and event polling (\texttt{hex\_core.py}, \texttt{hex\_gfx.py}, \texttt{hex\_screens.py}, \texttt{hex\_widgets.py}) remain completely decoupled from disk and cryptographic routines (\texttt{hex\_engine.py}, \texttt{hex\_file\_mgmt.py}). As illustrated in Figure~\ref{fig:threading_pipeline}, heavy cryptographic I/O runs exclusively on background daemon threads that communicate state back to the 60\,FPS Pygame thread through a non-blocking polling queue (\texttt{ui\_queue}).
+
+\diagramfig{threadingPipeline.png}{Producer-Consumer Threading and UI Queue Dispatch Pipeline}{fig:threading_pipeline}
+
+\FloatBarrier
+\subsection{Key Implementation Excerpts}
+The following excerpts highlight the core security, concurrency, and filesystem integrity mechanisms in the HEXCORE codebase.
+
+\subsubsection*{Authenticated Key Wrapping \& Binary Header Packing}
+Listing~\ref{lst:wrapping} demonstrates the envelope encryption implementation in \texttt{hex\_engine.py}, where the derived \texttt{Argon2id} Key Encryption Key (KEK) wraps the ephemeral Data Encryption Key (DEK) via \texttt{AES-GCM} while binding the ciphertext's \texttt{SHA-256} checksum as Associated Authenticated Data (AAD).
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python, caption={Authenticated Key Wrapping and Header Packing in \texttt{hex\_engine.py}}, label={lst:wrapping}]
+header = HexHeader()
+kek = self._derive_key(password, header.salt)
+aes_wrapper = AESGCM(kek)
+
+encrypted_dek = aes_wrapper.encrypt(header.iv, dek, associated_data=checksum)
+header_bytes = header.pack(algo_id, encrypted_dek, checksum)
+
+out_f.seek(0)
+out_f.write(header_bytes)
+\end{lstlisting}
+\end{minipage}
+
+\subsubsection*{Daemon Thread Dispatch \& UI Queue Polling}
+Listing~\ref{lst:threading} shows the producer-consumer synchronization in \texttt{hex\_core.py}. Calling \texttt{execute\_task()} locks UI interaction (\texttt{self.loading = True}) and starts a daemon \texttt{threading.\allowbreak Thread} running \texttt{\_thread\_task()}, while \texttt{\_process\_queue()} drains \texttt{self.\allowbreak ui\_queue} with \texttt{get\_nowait()} every frame on the main thread.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python, caption={Daemon Worker Dispatch and \texttt{ui\_queue} Polling in \texttt{hex\_core.py}}, label={lst:threading}]
+# In LayoutManager.execute_task():
+self.loading = True
+self.load_prog = 0.0
+self.vis_load_prog = 0.0
+t = threading.Thread(target=self._thread_task, args=(action, filepath))
+t.daemon = True
+t.start()
+
+# In LayoutManager._process_queue():
+try:
+    while True:
+        kind, data = self.ui_queue.get_nowait()
+        if kind == "LOG":
+            self.log.add_log_direct(data)
+        elif kind == "IMPORTANT":
+            self.log.set_important(data)
+        elif kind == "PROGRESS":
+            self.load_prog = data
+        elif kind == "FINISH":
+            self.loading = False
+except queue.Empty:
+    pass
+\end{lstlisting}
+\end{minipage}
+
+\subsubsection*{Collision-Safe Batch Restoration in \texttt{VaultManager}}
+Listing~\ref{lst:vault} shows how \texttt{VaultManager.\allowbreak decrypt\_vault()} in \texttt{hex\_file\_mgmt.py} exports decrypted plaintext files to \texttt{HEX\_EXPORTS}. Before moving each recovered file, it resolves filename collisions incrementally (\texttt{\_1}, \texttt{\_2}, etc.) and removes the source \texttt{.hxc} container only after export succeeds. During encryption, \texttt{VaultManager.\allowbreak encrypt\_and\_store()} and \texttt{EncryptionManager.\allowbreak encrypt\_file()} enforce complementary double-encryption guardrails by rejecting paths inside \texttt{HEX\_VAULT} (\texttt{abs\_src.\allowbreak startswith(\allowbreak abs\_vault)}) and files beginning with \texttt{b'HEXC'}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python, caption={Collision-Safe Export and Vault Cleanup in \texttt{hex\_file\_mgmt.py}}, label={lst:vault}]
+if status == "SUCCESS":
+    if os.path.exists(plaintext_path):
+        target_path = os.path.join(self.EXPORT_DIR, filename)
+
+        counter = 1
+        base_name, ext = os.path.splitext(filename)
+        while os.path.exists(target_path):
+            target_path = os.path.join(self.EXPORT_DIR, f"{base_name}_{counter}{ext}")
+            counter += 1
+
+        shutil.move(plaintext_path, target_path)
+
+        if delete_encrypted:
+            os.remove(encrypted_file)
+
+        results["success"] += 1
+\end{lstlisting}
+\end{minipage}
+
+\FloatBarrier
+\subsection{Module \& Interface Specifications}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{hex\_engine.py} (\texttt{HexHeader}, \texttt{EncryptionManager}):} Interfaces directly with \texttt{cryptography.\allowbreak hazmat} primitives and standard binary/hashing modules. \texttt{HexHeader} serializes and parses the 114-byte header (\texttt{<4sBB16s12s48s32s}) containing \texttt{MAGIC = b'HEXC'}, \texttt{VERSION = 1}, \texttt{ALGO\_AES = 0} or \texttt{ALGO\_CHACHA = 1}, a 16-byte CSPRNG salt, a 12-byte GCM nonce, a 48-byte wrapped DEK (32-byte key + 16-byte authentication tag), and a 32-byte \texttt{SHA-256} ciphertext digest. \texttt{EncryptionManager.\allowbreak \_derive\_key()} configures \texttt{Argon2id} with \texttt{length=32}, \texttt{iterations=1}, \texttt{lanes=4}, and \texttt{memory\_cost=65536} (64\,MB). \texttt{encrypt\_file()} and \texttt{decrypt\_file()} stream 64\,KB (\texttt{65536}\,B) chunks through \texttt{Cipher(\allowbreak algorithms.\allowbreak AES(dek), \allowbreak modes.\allowbreak CTR(body\_iv))} or \texttt{Cipher(\allowbreak algorithms.\allowbreak ChaCha20(dek, body\_iv), \allowbreak mode=None)} using a 16-byte \texttt{body\_iv}, wrapping and unwrapping the DEK with \texttt{AESGCM(kek)} bound to \texttt{associated\_data=checksum} (raising \texttt{InvalidTag} on wrong credentials or header tampering). \texttt{verify\_integrity()} performs keyless verification by reading the header and streaming ciphertext bytes from offset \texttt{114} to compare against \texttt{stored\_checksum}.
+    \item \textbf{\texttt{hex\_core.py} (\texttt{App}, \texttt{LayoutManager}):} \texttt{App} initializes Pygame (\texttt{1280x720}, \texttt{vsync=1}), manages the \texttt{LOGIN} $\leftrightarrow$ \texttt{MAIN} state machine, toggles palettes via \texttt{toggle\_theme()}, and locks sessions via \texttt{lock\_system()}. \texttt{LayoutManager} owns \texttt{self.\allowbreak engine} (\texttt{EncryptionManager}) and \texttt{self.\allowbreak vault} (\texttt{VaultManager}), dispatching \texttt{AES-256}, \texttt{CHACHA20}, \texttt{RESTORE}, and \texttt{VERIFY} tasks on daemon \texttt{threading.\allowbreak Thread} workers (\texttt{\_thread\_task}). Workers push four tuple types onto \texttt{self.\allowbreak ui\_queue} (\texttt{queue.\allowbreak Queue}): \texttt{("LOG", msg)}, \texttt{("IMPORTANT", banner)}, \texttt{("PROGRESS", float)}, and \texttt{("FINISH", None)}. Every frame, \texttt{\_process\_queue()} drains \texttt{ui\_queue} with \texttt{get\_nowait()} to update \texttt{HexCoreLog} and \texttt{load\_prog} safely on the main UI thread.
+    \item \textbf{\texttt{hex\_file\_mgmt.py} (\texttt{VaultManager}):} Coordinates vault lifecycle operations around \texttt{VAULT\_DIR = "HEX\_VAULT"} and \texttt{EXPORT\_DIR = "HEX\_EXPORTS"}. \texttt{encrypt\_and\_store()} blocks recursive vault encryption (\texttt{abs\_src.\allowbreak startswith(\allowbreak abs\_vault)}), delegates encryption to \texttt{engine.\allowbreak encrypt\_file()}, moves the \texttt{.hxc} output into \texttt{HEX\_VAULT} via \texttt{shutil.\allowbreak move()}, and removes the original plaintext file. \texttt{decrypt\_vault()} iterates over \texttt{*.hxc} files, aggregates \texttt{\{"success", "failed", "errors"\}} statistics, handles export naming collisions with incremental suffixes, and deletes decrypted vault archives upon export.
+    \item \textbf{\texttt{hex\_config.py}, \texttt{hex\_gfx.py}, \texttt{hex\_screens.py}, and \texttt{hex\_widgets.py}:} Support configuration (\texttt{Config.\allowbreak ACCESS\_PASSWORD} via \texttt{HEX\_ADMIN\_PIN}, \texttt{Config.\allowbreak get\_initial\_path()}, \texttt{Assets.\allowbreak load\_fonts()}), cached vector rendering (\texttt{Graphics.\allowbreak get\_dot\_grid()}, \texttt{draw\_chamfered\_rect()}, \texttt{draw\_hex\_ring()}, \texttt{wrap\_text()}), modal screen interaction (\texttt{LoginScreen}, \texttt{CustomFilePicker}), and animated HUD widgets (\texttt{CentralCore}, \texttt{HexCoreLog}, \texttt{FloatyButton}, \texttt{FloatingHex}).
+\end{itemize}
+
+\FloatBarrier
+\section{Verification \& Testing}
+
+\subsection{Verification Strategy}
+Verification of HEXCORE is structured across four complementary testing levels to validate cryptographic soundness, concurrency safety, error resilience, and interactive usability:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Unit Testing:} Validates \texttt{HexHeader.pack()} and \texttt{HexHeader.unpack()} round-trips for the 114-byte layout, \texttt{Argon2id} key derivation, \texttt{AES-GCM} DEK wrap/unwrap behavior, chunked \texttt{AES-256-CTR} and \texttt{ChaCha20} encryption/decryption round-trips, and keyless \texttt{verify\_integrity()} checksum evaluation.
+    \item \textbf{Integration Testing:} Verifies end-to-end orchestration from UI action triggers (\texttt{LayoutManager.trigger\_action}) and \texttt{CustomFilePicker} selections through daemon worker execution (\texttt{\_thread\_task}), \texttt{queue.Queue} message consumption, \texttt{VaultManager} ingestion into \texttt{HEX\_VAULT}, and collision-safe export into \texttt{HEX\_EXPORTS}.
+    \item \textbf{Security \& Tamper Testing:} Exercises boundary guardrails and adversarial failure modes, including invalid 4-digit PIN rejections, double-encryption rejection (\texttt{b'HEXC'} signature and \texttt{HEX\_VAULT} path checks), modified ciphertext bytes, altered header metadata triggering \texttt{InvalidTag}, and atomic cleanup (\texttt{os.remove}) of corrupted output files.
+    \item \textbf{UI \& Usability Testing:} Confirms smooth 60\,FPS animation and progress interpolation (\texttt{vis\_load\_prog}) while encrypting multi-megabyte payloads, mouse/keyboard navigation parity across tabs and the file picker, theme palette cache invalidation, and clean session locking.
+\end{enumerate}
+
+\FloatBarrier
+\subsection{Test Cases \& Traceability}
+Tables~\ref{tab:test_cases} and~\ref{tab:test_cases_2} document the ten functional, security, and interface test cases executed against the HEXCORE system, directly traceable to Requirements~\textbf{FR-01}--\textbf{FR-20} and~\textbf{NFR-01}--\textbf{NFR-10} (Table~\ref{tab:traceability}).
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.05cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.25cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{2.95cm}|Y|}
+\hline
+\textbf{ID} & \textbf{Test Description} & \textbf{Preconditions} & \textbf{Test Steps} & \textbf{Expected Result} & \textbf{Actual Result} \\
+\hline
+\textbf{TC-01} & Valid 4-digit PIN authentication & App launched in \texttt{LOGIN}; \texttt{ACCESS\_PASSWORD} set via \texttt{HEX\_ADMIN\_PIN} or default \texttt{"1234"}. & 1. Enter 4 matching numeric digits.\newline 2. Observe transition after 4th digit. & Masked asterisks render per digit; app switches to \texttt{MAIN} (\texttt{ENCRYPT} tab). & \textbf{Pass.} Transitioned immediately to \texttt{MAIN} (\texttt{ENCRYPT} tab) on 4th digit. \\
+\hline
+\textbf{TC-02} & Invalid 4-digit PIN rejection & App in \texttt{LOGIN} state; valid PIN is \texttt{"1234"}. & 1. Type an incorrect 4-digit PIN (e.g., \texttt{"9999"}).\newline 2. Observe input box animation. & Input buffer clears; 20-frame red horizontal shake plays; state remains \texttt{LOGIN}. & \textbf{Pass.} Buffer cleared, red shake played, and access remained locked. \\
+\hline
+\textbf{TC-03} & Single-file \texttt{AES-256-CTR} encryption & Authenticated in \texttt{ENCRYPT} tab; plaintext file outside \texttt{HEX\_VAULT}. & 1. Select \texttt{AES-256}.\newline 2. Choose plaintext file in \texttt{CustomFilePicker} and confirm. & 114-byte header (\texttt{ALGO\_ID=0}) \texttt{.hxc} written to \texttt{HEX\_VAULT}; original plaintext deleted. & \textbf{Pass.} Encrypted \texttt{.hxc} ingested into \texttt{HEX\_VAULT}; source removed; log printed \texttt{ENCRYPTION SUCCESSFUL}. \\
+\hline
+\textbf{TC-04} & Single-file \texttt{ChaCha20} encryption & Authenticated in \texttt{ENCRYPT} tab; plaintext file outside \texttt{HEX\_VAULT}. & 1. Select \texttt{CHACHA20}.\newline 2. Select plaintext file in picker and confirm. & File encrypted via \texttt{ChaCha20} (\texttt{ALGO\_ID=1}) and moved to \texttt{HEX\_VAULT}. & \textbf{Pass.} \texttt{.hxc} container created with \texttt{ALGO\_ID=1} and stored in \texttt{HEX\_VAULT}. \\
+\hline
+\textbf{TC-05} & Double-encryption guardrail & Valid \texttt{.hxc} file inside \texttt{HEX\_VAULT} and a copied \texttt{b'HEXC'} file outside vault. & 1. Trigger \texttt{AES-256}.\newline 2. Select file inside \texttt{HEX\_VAULT}, then repeat with external \texttt{.hxc} copy. & Vault path rejected (\texttt{already in the Vault}); \texttt{b'HEXC'} file rejected (\texttt{already encrypted}). & \textbf{Pass.} Both attempts aborted and logged error banners without modifying files. \\
+\hline
+\end{tabularx}
+\caption{HEXCORE Functional and Security Test Cases (TC-01 to TC-05)}
+\label{tab:test_cases}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.05cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.25cm}|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{2.95cm}|Y|}
+\hline
+\textbf{ID} & \textbf{Test Description} & \textbf{Preconditions} & \textbf{Test Steps} & \textbf{Expected Result} & \textbf{Actual Result} \\
+\hline
+\textbf{TC-06} & Keyless batch integrity scan (\texttt{VERIFY}) on intact files & \texttt{HEX\_VAULT} holds valid \texttt{.hxc} files; \texttt{DECRYPT} tab active. & 1. Click \texttt{VERIFY} to open vault-locked picker.\newline 2. Click \texttt{EXECUTE BATCH}. & Streams 64\,KB chunks without KDF; all files return \texttt{INTEGRITY OK}; banner shows \texttt{ALL FILES VERIFIED OK}. & \textbf{Pass.} Keyless scan completed rapidly and reported \texttt{ALL FILES VERIFIED OK}. \\
+\hline
+\textbf{TC-07} & Keyless batch integrity scan on tampered file & One \texttt{.hxc} file in \texttt{HEX\_VAULT} has a flipped ciphertext byte. & 1. Open \texttt{VERIFY} in \texttt{DECRYPT} tab.\newline 2. Run \texttt{EXECUTE BATCH}. & SHA-256 mismatch detected; log prints \texttt{FAIL: <file> [CORRUPTED]} and banner flags corruption count. & \textbf{Pass.} Tampered container flagged as \texttt{CORRUPTED} in \texttt{HexCoreLog}; vault files intact. \\
+\hline
+\textbf{TC-08} & Batch restoration (\texttt{RESTORE}) with collision handling & \texttt{HEX\_VAULT} has \texttt{doc.txt.hxc}; \texttt{HEX\_EXPORTS} already contains \texttt{doc.txt}. & 1. Select \texttt{RESTORE} in \texttt{DECRYPT} tab.\newline 2. Confirm \texttt{EXECUTE BATCH}. & Existing \texttt{doc.txt} preserved; restored output saved as \texttt{doc\_1.txt}; source \texttt{.hxc} deleted. & \textbf{Pass.} Restored file exported as \texttt{doc\_1.txt}; \texttt{HEX\_VAULT} archive removed; \texttt{VAULT RESTORE COMPLETE}. \\
+\hline
+\textbf{TC-09} & Atomic failure cleanup on tampered container / wrong PIN & \texttt{.hxc} file with flipped byte or mismatched \texttt{HEX\_ADMIN\_PIN} during restore. & 1. Trigger \texttt{RESTORE} and execute batch on tampered / wrong-PIN file. & \texttt{InvalidTag} or checksum mismatch aborts decryption, calls \texttt{os.remove} on partial output, and avoids crash. & \textbf{Pass.} Error logged cleanly; no partial/corrupted plaintext left in \texttt{HEX\_EXPORTS}. \\
+\hline
+\textbf{TC-10} & Theme cycling and manual session locking & Authenticated in \texttt{SYSTEM} tab. & 1. Trigger \texttt{THEME} three times.\newline 2. Trigger \texttt{LOCK SYSTEM}. & Palettes cycle \texttt{CYAN} $\rightarrow$ \texttt{ORANGE} $\rightarrow$ \texttt{GREEN} $\rightarrow$ \texttt{CYAN}; \texttt{LOCK SYSTEM} clears PIN buffer and returns to \texttt{LOGIN}. & \textbf{Pass.} Surfaces regenerated cleanly across themes; lock cleared buffer and returned to \texttt{LOGIN}. \\
+\hline
+\end{tabularx}
+\caption{HEXCORE Verification, Restoration, and UI Test Cases (TC-06 to TC-10)}
+\label{tab:test_cases_2}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{3.4cm}|Y|}
+\hline
+\textbf{Test ID} & \textbf{Test Scenario} & \textbf{Mapped Requirements} & \textbf{Verification Basis \& Coverage Notes} \\
+\hline
+\textbf{TC-01} & Valid 4-digit PIN authentication & \textbf{FR-01}, \textbf{FR-02}, \textbf{FR-03} & Verifies environment PIN loading (\texttt{HEX\_ADMIN\_PIN}), masked numeric input, and transition to \texttt{MAIN} on the 4th digit. \\
+\hline
+\textbf{TC-02} & Invalid 4-digit PIN rejection & \textbf{FR-02}, \textbf{FR-03} & Verifies input buffer reset and 20-frame red horizontal shake feedback upon credential mismatch. \\
+\hline
+\textbf{TC-03} & Single-file \texttt{AES-256-CTR} encryption & \textbf{FR-05}, \textbf{FR-06}, \textbf{FR-07}, \textbf{FR-08}, \textbf{FR-13}, \textbf{FR-18}, \textbf{NFR-01}, \textbf{NFR-02}, \textbf{NFR-05}, \textbf{NFR-06} & Verifies 114-byte header packing (\texttt{ALGO\_ID=0}), \texttt{Argon2id} KDF, \texttt{AES-GCM} AAD wrapping, 64\,KB chunking on a daemon worker, vault ingestion, and source deletion. \\
+\hline
+\textbf{TC-04} & Single-file \texttt{ChaCha20} encryption & \textbf{FR-05}, \textbf{FR-07}, \textbf{FR-08}, \textbf{FR-13}, \textbf{NFR-02}, \textbf{NFR-06} & Verifies stream cipher selection (\texttt{ALGO\_ID=1}) with fresh CSPRNG keys/IVs and automated \texttt{HEX\_VAULT} ingestion. \\
+\hline
+\textbf{TC-05} & Double-encryption guardrail & \textbf{FR-11}, \textbf{FR-12}, \textbf{FR-15} & Verifies path rejection inside \texttt{HEX\_VAULT} and \texttt{b'HEXC'} magic signature detection via \texttt{CustomFilePicker}. \\
+\hline
+\textbf{TC-06} & Keyless batch integrity scan (intact files) & \textbf{FR-10}, \textbf{FR-16}, \textbf{FR-18}, \textbf{NFR-02} & Verifies vault root-locked batch mode and 64\,KB streaming \texttt{SHA-256} verification without password derivation. \\
+\hline
+\textbf{TC-07} & Keyless batch integrity scan (tampered file) & \textbf{FR-10}, \textbf{FR-16}, \textbf{FR-20} & Verifies detection of flipped ciphertext bytes via header checksum mismatch and error reporting in \texttt{HexCoreLog}. \\
+\hline
+\textbf{TC-08} & Batch restoration with collision handling & \textbf{FR-09}, \textbf{FR-14}, \textbf{FR-16}, \textbf{FR-18} & Verifies authenticated decryption, export to \texttt{HEX\_EXPORTS} with incremental suffixes (\texttt{\_1}, \texttt{\_2}), and removal of processed \texttt{.hxc} files. \\
+\hline
+\textbf{TC-09} & Failure cleanup on tampered container / wrong PIN & \textbf{FR-09}, \textbf{NFR-07} & Verifies \texttt{InvalidTag} rejection on header/credential mismatch and cleanup (\texttt{os.remove}) of corrupted output on body tamper. \\
+\hline
+\textbf{TC-10} & Theme cycling and manual session locking & \textbf{FR-04}, \textbf{FR-17}, \textbf{NFR-03}, \textbf{NFR-09} & Verifies palette cache regeneration (\texttt{CYAN}/\texttt{ORANGE}/\texttt{GREEN}), dual mouse/keyboard parity, and session locking to \texttt{LOGIN}. \\
+\hline
+\textit{Manual} & UI layout, overlays \& startup resilience & \textbf{FR-11}, \textbf{FR-15}, \textbf{FR-19}, \textbf{FR-20}, \textbf{NFR-04}, \textbf{NFR-08}, \textbf{NFR-10} & Verified during interactive UI runs: modal loading input lock, viewport culling, 500-line log pruning, permission checks, and font fallback. \\
+\hline
+\end{tabularx}
+\caption{Requirements-to-Test-Case Traceability Matrix (FR-01--FR-20 and NFR-01--NFR-10)}
+\label{tab:traceability}
+\end{table}
+
+\FloatBarrier
+\subsection{Testing Tools Used}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Manual Functional \& UI Telemetry Testing:} Interactive verification of the \texttt{1280x720} \texttt{pygame-ce} loop under \texttt{vsync=1}, confirming smooth 60\,FPS background particle/ring animation during file I/O, mouse and keyboard input parity, and visual state updates in \texttt{HexCoreLog}.
+    \item \textbf{Python \texttt{unittest} \& Round-Trip Verification Scripts:} Automated test harnesses exercising \texttt{HexHeader.pack()}/\texttt{unpack()}, \texttt{EncryptionManager} round-trips across both \texttt{AES-256-CTR} and \texttt{ChaCha20}, and \texttt{VaultManager} collision suffixing.
+    \item \textbf{Python Binary Tamper-Simulation Scripts:} Controlled fault-injection scripts modifying specific byte offsets in \texttt{.hxc} headers (bytes \texttt{0..113}) and ciphertext bodies (bytes \texttt{114..EOF}) to verify \texttt{InvalidTag} rejection, keyless SHA-256 tamper flagging, and atomic cleanup of partial outputs.
+\end{itemize}
+
+\FloatBarrier
+\section{Deployment \& Execution}
+
+\subsection{Deployment Architecture}
+\textbf{HEXCORE // Secure Terminal} is deployed as a standalone, zero-cloud, cross-platform desktop Python application supporting Windows, Linux, and macOS workstations. Because all cryptographic operations, vault storage (\texttt{HEX\_VAULT/}), and export routines (\texttt{HEX\_EXPORTS/}) operate strictly locally without external servers or databases, deployment requires only Python~3.11+ and the pinned runtime packages declared in \texttt{requirements.txt} (\texttt{cryptography==46.0.4}, \texttt{pygame-ce==2.5.6}, and \texttt{packaging>=24.0}).
+
+\subsection{Source Repository}
+The complete source code, assets, documentation, and dependency specification are hosted on GitHub:
+\begin{center}
+    \url{https://github.com/sleepy-archive/HEXCORE}
+\end{center}
+
+\subsection{Local Execution Instructions}
+Because HEXCORE is a self-contained offline desktop utility, execution is performed locally by running \texttt{hex\_core.py}. Listing~\ref{lst:deploy_cmd} provides the cross-platform setup and launch commands.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=bash, numbers=none, caption={Local Deployment and Execution Commands for HEXCORE}, label={lst:deploy_cmd}]
+# 1. Clone the repository
+git clone https://github.com/sleepy-archive/HEXCORE.git
+cd HEXCORE
+
+# 2. (Optional) Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+
+# 3. Install pinned dependencies
+pip install -r requirements.txt
+
+# 4. (Optional) Configure a custom 4-digit PIN (defaults to "1234")
+export HEX_ADMIN_PIN=1234
+# Windows cmd: set HEX_ADMIN_PIN=1234
+
+# 5. Launch HEXCORE // Secure Terminal
+python hex_core.py
+\end{lstlisting}
+\end{minipage}
+
+\FloatBarrier
+\section{Future Architectural Roadmap}
+In alignment with the out-of-scope boundaries defined in Section~1.4 and the architectural placeholders already present in \texttt{hex\_core.py} and the UI modules, future development targets four major upgrades:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Asymmetric \texttt{RSA-4096} Public-Key Encryption:} Replace the current \texttt{ALGORITHM NOT SUPPORTED} placeholder in \texttt{LayoutManager.\allowbreak trigger\_action()} with RSA-4096 key-pair generation, PEM/DER key management, and hybrid RSA-OAEP wrapping of per-file DEKs for multi-recipient file sharing.
+    \item \textbf{Dynamic In-App PIN Modification (\texttt{CHANGE PASSWORD}):} Implement the \texttt{CHANGE PASSWORD} workflow (currently marked \texttt{FEATURE UNDER MAINTENANCE}) with old-PIN verification, new-PIN confirmation, and atomic KEK re-derivation/DEK re-wrapping across all \texttt{.hxc} headers in \texttt{HEX\_VAULT}.
+    \item \textbf{Responsive \& Resizable Window Layout:} Extend the fixed \texttt{1280x720} viewport to support dynamic window resizing and DPI scaling by hooking \texttt{pygame.\allowbreak VIDEORESIZE} events into the existing \texttt{recalc\_layout()} methods on \texttt{LoginScreen}, \texttt{CustomFilePicker}, \texttt{HexCoreLog}, and \texttt{LayoutManager}.
+    \item \textbf{Multi-Pass Cryptographic Shredding \& Encrypted Cloud Sync:} Upgrade plaintext deletion in \texttt{VaultManager.\allowbreak encrypt\_and\_store()} from a standard \texttt{os.remove()} unlink to multi-pass random/zero sector overwriting prior to deletion, and add optional zero-knowledge synchronization of pre-encrypted \texttt{.hxc} containers to remote backup targets.
+\end{itemize}
+
+\FloatBarrier
+\section{Conclusion}
+\textbf{HEXCORE // Secure Terminal} addresses the usability, responsiveness, and file-organization shortcomings of conventional desktop encryption utilities by unifying authenticated modern cryptography with a 60\,FPS hardware-accelerated terminal HUD. By isolating plaintext ingestion inside \texttt{HEX\_VAULT}, eliminating single-threaded UI freezes on large payloads, and replacing cryptic CLI prompts with live \texttt{HexCoreLog} telemetry and mouse/keyboard parity, the application delivers a practical, zero-cloud personal file vault.
+
+The architecture delivers PIN-gated terminal authentication, a self-describing 114-byte \texttt{.hxc} binary container format combining memory-hard \texttt{Argon2id} key derivation with \texttt{AES-GCM} AAD-bound key wrapping and 64\,KB chunked \texttt{AES-256-CTR}/\texttt{ChaCha20} encryption, keyless batch integrity verification, and collision-safe vault restoration into \texttt{HEX\_EXPORTS}. Across its design, HEXCORE enforces modular separation of concerns across seven Python modules, producer-consumer multithreading via \texttt{threading.Thread} and \texttt{queue.Queue}, and end-to-end requirements-to-test traceability as documented in this Software Design \& Architecture Document (SDD / SAD).
+
+\FloatBarrier
+\section{References}
+\begin{enumerate}[label={[\arabic*]}, leftmargin=*]
+    \item Pygame Community Edition Contributors, \textit{pygame-ce Documentation (v2.5.6)}, [Online]. Available: \url{https://pyga.me/docs/}
+    \item Python Cryptographic Authority (PyCA), \textit{cryptography Library Documentation (v46.0.4)}, [Online]. Available: \url{https://cryptography.io/en/latest/}
+    \item A. Biryukov, D. Dinu, and D. Khovratovich, ``Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications,'' Internet Engineering Task Force (IETF), RFC~9106, Sept. 2021.
+    \item Y. Nir and A. Langley, ``ChaCha20 and Poly1305 for IETF Protocols,'' Internet Engineering Task Force (IETF), RFC~8439, June 2018.
+    \item M. Dworkin, ``Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,'' National Institute of Standards and Technology (NIST), Special Publication 800-38D, Nov. 2007.
+\end{enumerate}
+
+\end{document}
